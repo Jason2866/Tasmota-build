@@ -124,7 +124,7 @@ jobs:
           COMMIT_SHA=${COMMIT_SHA_LONG::7}
           sed -i -e "s/TASMOTA_SHA_SHORT/TASMOTA_SHA_SHORT $COMMIT_SHA-/g" ./tasmota/include/tasmota_version.h
       - name: Use different tasmota_configurations.h for C2 BLE
-        if: "matrix.variant == 'tasmota32c2-mi32' || matrix.variant == 'tasmota32c2-bluetooth'"
+        if: "matrix.variant == 'tasmota32c2-mi32' || matrix.variant == 'tasmota32c2-bluetooth'|| matrix.variant == 'tasmota32c2_2M'"
         run: |
           cp -f ./tasmota/include/override_tasmota_configurations.h ./tasmota/include/tasmota_configurations.h
       - name: Run PlatformIO
