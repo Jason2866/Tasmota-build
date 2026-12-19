@@ -526,8 +526,23 @@ ooooo     ooo ooooo      ooo oooooooooo.   oooooooooooo oooooooooooo ooooo ooooo
 #undef USE_MQTT_TLS                             // Use TLS for MQTT connection (+34.5k code, +7.0k mem and +4.8k additional during connection handshake)
  #undef USE_MQTT_TLS_ECDSA                      // (ESP8266 only, always on for ESP32) enable ECDSA in addition to RSA (+11.5k code)
  #undef USE_MQTT_TLS_SHA384                     // Validate certificates signed with SHA-384, used by most ECDSA P-384 CAs like LetsEncrypt ISRG Root X2 and E5..E9
-#endif
 
+#define _IR_ENABLE_DEFAULT_ false              // disable all protocols by default
+  // below are the default IR protocols
+  #define DECODE_HASH true
+  #ifdef USE_IR_SEND_NEC
+    #define SEND_NEC   true                    // Support IRsend NEC protocol
+    #define DECODE_NEC true                    // Support IRreceive NEC protocol
+  #endif // USE_IR_SEND_NEC
+  #ifdef USE_IR_SEND_RC5
+    #define SEND_RC5   true                    // Support IRsend Philips RC5 protocol
+    #define DECODE_RC5 true                    // Support IRreceive Philips RC5 protocol
+    #endif // USE_IR_SEND_RC5
+  #ifdef USE_IR_SEND_RC6
+    #define SEND_RC6   true                    // Support IRsend Philips RC6 protocol
+    #define DECODE_RC6 true                    // Support IRreceive Philips RC6 protocol
+  #endif // USE_IR_SEND_RC6
+#endif // CONFIG_IDF_TARGET_ESP32C2
 
 #ifdef CONFIG_IDF_TARGET_ESP32C3
 #define USE_ENHANCED_GUI_WIFI_SCAN
