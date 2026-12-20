@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - HRG15 stops reporting data some minutes after a restart (#25422)
 - Command `Power0 2` is switching an interlocked relay on before the other is off (#25431)
+- Berry TFLite crash in esp_nn int8 softmax from uninitialized scratch buffer index
 
 ### Removed
 
@@ -43,6 +44,7 @@ All notable changes to this project will be documented in this file.
 - ADS1115 optimized driver and removed extensive waiting. (#25405)
 - ESP32 make ntp poll asynchronous (#25411)
 - LoRa put radio into sleep before DeepSleep (#25417)
+- Berry TensorFlow Lite tensor arena allocated in PSRAM when available instead of on the task stack
 
 ### Fixed
 - MiEL HVAC offer air direction only while i-See control is active (#25396)
