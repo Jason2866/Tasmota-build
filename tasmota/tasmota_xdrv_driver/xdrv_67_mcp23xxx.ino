@@ -83,7 +83,7 @@
 #define MCP23XXX_ADDR_START      0x20     // 32
 #endif
 #ifndef MCP23XXX_ADDR_END
-#define MCP23XXX_ADDR_END        0x26     // 38
+#define MCP23XXX_ADDR_END        0x27     // 39 (not included)
 #endif
 
 #define MCP23XXX_MAX_DEVICES     6
@@ -282,8 +282,8 @@ bool MCP23xValidRead(uint8_t reg, uint8_t *data) {
   if (MCP23X_I2C == Mcp23x.device[Mcp23x.chip].interface) {
     return I2cValidRead8(data, Mcp23x.device[Mcp23x.chip].address, reg, Mcp23x.device[Mcp23x.chip].bus);
   }
-  return false;
 #endif
+  return false;
 }
 
 void MCP23xWrite(uint8_t reg, uint8_t value) {
@@ -339,7 +339,7 @@ void MCP23xUpdate(uint8_t pin, bool pin_value, uint8_t reg_addr) {
 
 uint32_t MCP23xSetChip(uint8_t pin) {
   // Calculate chip based on number of pins per chip. 8 for MCP23x08, 16 for MCP23x17
-  // pin 0 - 63
+  // pin 0 - 95
   for (Mcp23x.chip = 0; Mcp23x.chip < Mcp23x.max_devices; Mcp23x.chip++) {
     if (Mcp23x.device[Mcp23x.chip].pins > pin) { break; }
     pin -= Mcp23x.device[Mcp23x.chip].pins;
@@ -348,7 +348,7 @@ uint32_t MCP23xSetChip(uint8_t pin) {
 }
 
 void MCP23xPinMode(uint8_t pin, uint8_t flags) {
-  // pin 0 - 63
+  // pin 0 - 95
   pin = MCP23xSetChip(pin);
   uint8_t iodir;
   uint8_t gppu;
@@ -377,7 +377,7 @@ void MCP23xPinMode(uint8_t pin, uint8_t flags) {
 }
 
 void MCP23xPinInterruptMode(uint8_t pin, uint8_t interrupt_mode) {
-  // pin 0 - 63
+  // pin 0 - 95
   pin = MCP23xSetChip(pin);
   uint8_t gpinten;
   uint8_t intcon;
@@ -413,7 +413,7 @@ void MCP23xPinInterruptMode(uint8_t pin, uint8_t interrupt_mode) {
 }
 
 void MCP23xSetPinModes(uint8_t pin, uint8_t flags) {
-  // pin 0 - 63
+  // pin 0 - 95
   MCP23xPinMode(pin, flags);
   if (Mcp23x.device[Mcp23x.chip].pin_int > -1) {       // Mcp23x.chip is updated by call to MCP23xPinMode
     MCP23xPinInterruptMode(pin, (Mcp23x.iocon.ODR) ? MCP23XXX_FALLING : MCP23XXX_CHANGE);
@@ -421,7 +421,7 @@ void MCP23xSetPinModes(uint8_t pin, uint8_t flags) {
 }
 
 bool MCP23xDigitalRead(uint8_t pin) {
-  // pin 0 - 63
+  // pin 0 - 95
   pin = MCP23xSetChip(pin);
   uint8_t bit = pin % 8;
   uint8_t reg_addr;
@@ -435,7 +435,7 @@ bool MCP23xDigitalRead(uint8_t pin) {
 }
 
 void MCP23xDigitalWrite(uint8_t pin, bool value) {
-  // pin 0 - 63
+  // pin 0 - 95
   pin = MCP23xSetChip(pin);
   uint8_t reg_addr = pin < 8 ? MCP23X17_OLATA : MCP23X17_OLATB;
 
@@ -456,7 +456,7 @@ int MCP23xPin(uint32_t gpio, uint32_t index) {
     real_gpio += index;
     mask = 0xFFFF;
   }
-  for (uint32_t i = 0; i <= Mcp23x.max_pins; i++) {
+  for (uint32_t i = 0; i < Mcp23x.max_pins; i++) {
     if ((Mcp23x_gpio_pin[i] & mask) == real_gpio) {
       return i;                                        // Pin number configured for gpio
     }
@@ -470,7 +470,7 @@ bool MCP23xPinUsed(uint32_t gpio, uint32_t index) {
 }
 
 uint32_t MCP23xGetPin(uint32_t lpin) {
-  if (lpin <= Mcp23x.max_pins) {
+  if (lpin < Mcp23x.max_pins) {
     return Mcp23x_gpio_pin[lpin];
   } else {
     return GPIO_NONE;
@@ -645,12 +645,15 @@ void MCP23xModuleInit(void) {
           Mcp23x.device[Mcp23x.chip].pins = 8;
 //          MCP23xWrite(MCP23X08_IOCON, 0b00011000);  // Slew rate disabled, HAEN pins for addressing
           MCP23xWrite(MCP23X08_IOCON, Mcp23x.iocon.reg & 0x3E);
+          MCP23xWrite(MCP23X08_IPOL, 0x00);           // Disable input polarity inversion
           Mcp23x.device[Mcp23x.chip].olata = MCP23xRead(MCP23X08_OLAT);
         } else if (0x80 == buffer) { // MCP23S17
           AddLog(LOG_LEVEL_INFO, PSTR("SPI: MCP23S17 found at CS%d"), Mcp23x.chip +1);
           Mcp23x.device[Mcp23x.chip].pins = 16;
 //          MCP23xWrite(MCP23X17_IOCONA, 0b01011000);    // Enable INT mirror, Slew rate disabled, HAEN pins for addressing
           MCP23xWrite(MCP23X17_IOCONA, Mcp23x.iocon.reg);
+          MCP23xWrite(MCP23X17_IPOLA, 0x00);          // Disable input polarity inversion
+          MCP23xWrite(MCP23X17_IPOLB, 0x00);
           Mcp23x.device[Mcp23x.chip].olata = MCP23xRead(MCP23X17_OLATA);
           Mcp23x.device[Mcp23x.chip].olatb = MCP23xRead(MCP23X17_OLATB);
         }
@@ -659,7 +662,7 @@ void MCP23xModuleInit(void) {
 
       Mcp23x.max_pins += Mcp23x.device[Mcp23x.chip].pins;
       pins_needed -= Mcp23x.device[Mcp23x.chip].pins;
-      if (!pins_needed) { break; }
+      if (pins_needed <= 0) { break; }
     }
   } else {
 #endif  // USE_SPI
@@ -683,6 +686,7 @@ void MCP23xModuleInit(void) {
               Mcp23x.device[Mcp23x.chip].pins = 8;
 //              MCP23xWrite(MCP23X08_IOCON, 0b00011000);   // Slew rate disabled, HAEN pins for addressing
               MCP23xWrite(MCP23X08_IOCON, Mcp23x.iocon.reg & 0x3E);
+              MCP23xWrite(MCP23X08_IPOL, 0x00);       // Disable input polarity inversion
               Mcp23x.device[Mcp23x.chip].olata = MCP23xRead(MCP23X08_OLAT);
               Mcp23x.max_devices++;
             }
@@ -692,6 +696,8 @@ void MCP23xModuleInit(void) {
               MCP23xWrite(MCP23X08_IOCON, 0x00);           // Reset bank mode to 0 (MCP23X17_GPINTENB)
 //              MCP23xWrite(MCP23X17_IOCONA, 0b01011000);  // Enable INT mirror, Slew rate disabled, HAEN pins for addressing
               MCP23xWrite(MCP23X17_IOCONA, Mcp23x.iocon.reg);
+              MCP23xWrite(MCP23X17_IPOLA, 0x00);      // Disable input polarity inversion
+              MCP23xWrite(MCP23X17_IPOLB, 0x00);
               Mcp23x.device[Mcp23x.chip].olata = MCP23xRead(MCP23X17_OLATA);
               Mcp23x.device[Mcp23x.chip].olatb = MCP23xRead(MCP23X17_OLATB);
               Mcp23x.max_devices++;
@@ -700,14 +706,10 @@ void MCP23xModuleInit(void) {
             pins_needed -= Mcp23x.device[Mcp23x.chip].pins;
           }
         }
-        if (pins_needed) {
-          mcp23xxx_address++;
-        } else {
-          mcp23xxx_address = MCP23XXX_ADDR_END;
-          break;
-        }
+        if (pins_needed <= 0) { break; }
+        mcp23xxx_address++;
       }
-      if (!pins_needed) {
+      if (pins_needed <= 0) {
         break;
       }
     }
@@ -718,8 +720,12 @@ void MCP23xModuleInit(void) {
 
   if (!Mcp23x.max_devices) { return; }
 
-  Mcp23x_gpio_pin = (uint16_t*)calloc(Mcp23x.max_pins, 2);
-  if (!Mcp23x_gpio_pin) { return; }
+  Mcp23x_gpio_pin = (uint16_t*)calloc(Mcp23x.max_pins, sizeof(uint16_t));
+  if (!Mcp23x_gpio_pin) {
+    Mcp23x.max_devices = 0;
+    Mcp23x.max_pins = 0;
+    return;
+  }
 
   if (!MCP23xLoadTemplate()) {
     AddLog(LOG_LEVEL_INFO, PSTR("MCP: No valid template found"));  // Too many GPIO's
@@ -743,6 +749,24 @@ void MCP23xServiceInput(void) {
   uint32_t pin_offset = 0;
   uint32_t gpio;
   for (Mcp23x.chip = 0; Mcp23x.chip < Mcp23x.max_devices; Mcp23x.chip++) {
+#ifdef USE_I2C
+    if (MCP23X_I2C == Mcp23x.device[Mcp23x.chip].interface) {
+      bool valid;
+      if (8 == Mcp23x.device[Mcp23x.chip].pins) {
+        uint8_t data;
+        valid = I2cValidRead8(&data, Mcp23x.device[Mcp23x.chip].address, MCP23X08_GPIO, Mcp23x.device[Mcp23x.chip].bus);
+        gpio = data;
+      } else {
+        uint16_t data;
+        valid = I2cValidRead16LE(&data, Mcp23x.device[Mcp23x.chip].address, MCP23X17_GPIOA, Mcp23x.device[Mcp23x.chip].bus);
+        gpio = data;
+      }
+      if (!valid) {
+        pin_offset += Mcp23x.device[Mcp23x.chip].pins;
+        continue;                                     // Keep last valid input states
+      }
+    } else
+#endif
     if (8 == Mcp23x.device[Mcp23x.chip].pins) {
       gpio = MCP23xRead(MCP23X08_GPIO);                // Read MCP23x08 gpio
     } else {
@@ -804,8 +828,8 @@ void MCP23xPower(void) {
   DevicesPresentNonDisplayOrLight(relay_max);          // Skip display and/or light(s)
   for (uint32_t index = 0; index < relay_max; index++) {
     power_t state = rpower &1;
-    if (MCP23xPinUsed(GPIO_REL1, index)) {
-      uint32_t pin = MCP23xPin(GPIO_REL1, index) & 0x3F;   // Fix possible overflow over 63 gpios
+    int32_t pin = MCP23xPin(GPIO_REL1, index);
+    if ((pin >= 0) && (pin < Mcp23x.max_pins)) {
       MCP23xDigitalWrite(pin, bitRead(Mcp23x.relay_inverted, index) ? !state : state);
     }
     rpower >>= 1;                                      // Select next power
