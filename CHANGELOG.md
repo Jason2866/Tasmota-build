@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - LoRa command `LoRaOption6 1` to receive with inverted IQ (LoRaWan end device downlinks) (#25448)
 - Berry `spi` module (#25359)
 - PCA9538 8-bit I/O expander support to xdrv_69 (#25426)
+- KNX an optional Read flag for relay status group addresses (#25481)
 
 ### Breaking Changed
 
@@ -49,6 +50,8 @@ All notable changes to this project will be documented in this file.
 - Hue emulation for split RGB/white lights (SetOption37 128) (#25471)
 - KNX relay readback after power restoration (#25472)
 - ESP32 SPI transactions compatible with uDisplay async DMA (SD card, Berry `spi`, display commands) (#25475)
+- Shutter relay stays on after a restart during a movement (#25487)
+- iFan03 relay 2 stays on after a change from speed 1 to 3 (#25488)
 
 ### Removed
 
