@@ -5,12 +5,16 @@ All notable changes to this project will be documented in this file.
 
 ## [16.1.0.2]
 ### Added
+- Show AP number and SSID in WiFi connect failure messages (#25530)
 
 ### Breaking Changed
 
 ### Changed
+- RTC wrong `#define USE_RX8030` into `#define USE_RX8130`
 
 ### Fixed
+- RX8010/RX8130 RTC register order (#25531)
+- ESP32 USB CDC/JTAG serial port missing after power on until several resets (#25507)
 
 ### Removed
 
